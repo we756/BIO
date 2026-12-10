@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>frost xs // BIO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #050505;
+      /* Положи картинку рядом с index.html и назови её bg.jpg */
+      background-image: linear-gradient(to right, rgba(5, 5, 5, 0.72), rgba(5, 5, 5, 0.35)), url('bg.jpg');
+      background-size: cover;
+      background-position: center right;
+      background-attachment: fixed;
+      color: #f4f4f5;
+      font-family: 'JetBrains Mono', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    /* Канвас с падающим пеплом на фоне */
+    #ash-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Эффект лёгких помех/зернистости на фоне */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.03) 0%, transparent 60%);
+      z-index: 1;
+    }
+
+    /* Основная карточка в стиле Glassmorphism */
+    .bio-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(12, 12, 14, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 32px 26px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 25px rgba(255, 255, 255, 0.03);
+      animation: fadeUp 0.7s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Шапка профиля */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+    }
+
+    .title-box h1 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: #a1a1aa;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background-color: #e4e4e7;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #ffffff;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Цитата / Вайб */
+    .vibe-quote {
+      font-size: 0.85rem;
+      color: #d4d4d8;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 2px solid #ffffff;
+      padding: 10px 14px;
+      border-radius: 0 10px 10px 0;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    /* Сетка инфы "О себе" */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .info-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .info-item:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .info-item.full-width {
+      grid-column: span 2;
+    }
+
+    .info-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #71717a;
+      margin-bottom: 4px;
+    }
+
+    .info-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #f4f4f5;
+    }
+
+    /* Кнопки соцсетей */
+    .links-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #71717a;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .links-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .social-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      text-decoration: none;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .social-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.45);
+      transform: scale(1.015);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.1);
+    }
+
+    .social-btn span.tag {
+      font-size: 0.75rem;
+      color: #a1a1aa;
+      font-weight: 400;
+    }
+
+    /* Всплывающее уведомление при копировании */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(18, 18, 22, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 15px rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Адаптив для телефонов */
+    @media (max-width: 440px) {
+      .bio-card {
+        padding: 24px 18px;
+      }
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+      .info-item.full-width {
+        grid-column: span 1;
+      }
+      .title-box h1 {
+        font-size: 1.15rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Канвас для частиц пепла -->
+  <canvas id="ash-canvas"></canvas>
+  <div class="noise-overlay"></div>
+
+  <main class="bio-card">
+    <!-- Шапка: Аватар + Ник -->
+    <div class="header">
+      <!-- Можешь заменить src на свою аватарку или оставить bg.jpg -->
+      <img src="bg.jpg" alt="Avatar" class="avatar">
+      <div class="title-box">
+        <h1>frost xs</h1>
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          <span>dead inside / online</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Статус / Описание -->
+    <div class="vibe-quote">
+      «24/7 я весь твой»
+    </div>
+
+    <!-- Инфа о себе -->
+    <div class="info-grid">
+      <div class="info-item">
+        <div class="info-label">// Возраст</div>
+        <div class="info-value">19 y.o.</div>
+      </div>
+
+      <div class="info-item">
+        <div class="info-label">// СП (Отношения)</div>
+        <div class="info-value">отношений нет</div>
+      </div>
+
+      <div class="info-item full-width">
+        <div class="info-label">// Мейн игры</div>
+        <div class="info-value">CS2, CS 1.6, Мир Танков</div>
+      </div>
+
+      <div class="info-item full-width">
+        <div class="info-label">// Тень</div>
+        <div class="info-value">Узбекистан</div>
+      </div>
+    </div>
+
+    <!-- Ссылки -->
+    <div class="links-title">[ линки / связь ]</div>
+    <div class="links-list">
+      <a href="https://t.me/qwedvx" target="_blank" class="social-btn" data-link="Telegram">
+        <span>Telegram</span>
+        <span class="tag">@qwedvx ↗</span>
+      </a>
+
+      <a href="https://steamcommunity.com/profiles/76561198763136801/" target="_blank" class="social-btn" data-link="Steam">
+        <span>Steam</span>
+        <span class="tag">профиль / инвентарь ↗</span>
+      </a>
+
+      <!-- При нажатии копирует твой Discord тег в буфер обмена -->
+      <button type="button" class="social-btn copy-btn" data-link="Discord" data-copy="твой_тег">
+        <span>Discord</span>
+        <span class="tag">твой_тег [копировать]</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Всплывающее уведомление -->
+  <div id="toast" class="toast">Скопировано в буфер обмена!</div>
+
+  <!-- СКРИПТ АНИМАЦИИ ПЕПЛА + ТРЕКИНГ В TELEGRAM -->
+  <script>
+    // === 1. АНИМАЦИЯ ПАДАЮЩЕГО ПЕПЛА НА ФОНЕ ===
+    const canvas = document.getElementById('ash-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    class AshParticle {
+      constructor() {
+        this.reset(true);
+      }
+
+      reset(initial = false) {
+        this.x = Math.random() * canvas.width;
+        this.y = initial ? Math.random() * canvas.height : -10;
+        this.size = Math.random() * 2.4 + 0.8;
+        this.speedY = Math.random() * 0.65 + 0.25;
+        this.speedX = (Math.random() - 0.5) * 0.45;
+        this.opacity = Math.random() * 0.45 + 0.1;
+        this.wobble = Math.random() * Math.PI * 2;
+      }
+
+      update() {
+        this.wobble += 0.02;
+        this.y += this.speedY;
+        this.x += this.speedX + Math.sin(this.wobble) * 0.25;
+
+        if (this.y > canvas.height + 10 || this.x < -10 || this.x > canvas.width + 10) {
+          this.reset();
+        }
+      }
+
+      draw() {
+        ctx.fillStyle = `rgba(228, 228, 231, ${this.opacity})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function initAsh() {
+      resizeCanvas();
+      particles = [];
+      const count = Math.min(55, Math.floor(window.innerWidth / 22));
+      for (let i = 0; i < count; i++) {
+        particles.push(new AshParticle());
+      }
+    }
+
+    function animateAsh() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.update();
+        p.draw();
+      }
+      requestAnimationFrame(animateAsh);
+    }
+
+    window.addEventListener('resize', initAsh);
+    window.addEventListener('load', () => {
+      initAsh();
+      animateAsh();
+    });
+
+    // === 2. КОПИРОВАНИЕ ПО КЛИКУ И УВЕДОМЛЕНИЕ ===
+    const toast = document.getElementById('toast');
+    let toastTimer;
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Скопировано: ${text}`);
+      } catch (err) {
+        showToast('Не удалось скопировать');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // === 3. ДАННЫЕ TELEGRAM-БОТА ===
+    const BOT_TOKEN = '9104085599:AAGwB6qgE9f5UnkVdmNsOIIrzua6P_LcQcM';
+    const CHAT_ID = '9085486271';
+    // ===============================
+
+    function getDeviceInfo() {
+      const ua = navigator.userAgent;
+      let os = 'Неизвестная ОС';
+      let deviceType = '💻 ПК';
+
+      if (/android/i.test(ua)) {
+        os = 'Android';
+        deviceType = '📱 Телефон';
+        const match = ua.match(/Android\s+[\d.]+;\s+([^;)]+)/);
+        if (match && match[1]) os += ` (${match[1].trim()})`;
+      } else if (/iPad|iPhone|iPod/.test(ua) && !window.MSStream) {
+        os = /iPad/.test(ua) ? 'iPad (iOS)' : 'iPhone (iOS)';
+        deviceType = '📱 Телефон';
+      } else if (/Win/.test(ua)) {
+        os = 'Windows';
+      } else if (/Mac/.test(ua)) {
+        os = 'macOS';
+      } else if (/Linux/.test(ua)) {
+        os = 'Linux';
+      }
+
+      let browser = 'Другой браузер';
+      if (/YaBrowser/i.test(ua)) browser = 'Яндекс Браузер';
+      else if (/Edg/i.test(ua)) browser = 'Edge';
+      else if (/OPR|Opera/i.test(ua)) browser = 'Opera';
+      else if (/Chrome/i.test(ua) && !/Edg|OPR|YaBrowser/i.test(ua)) browser = 'Chrome';
+      else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+      else if (/Firefox/i.test(ua)) browser = 'Firefox';
+
+      return `${deviceType} | ${os} | ${browser}`;
+    }
+
+    async function getGeoData() {      try {
+        const res = await fetch('https://ipapi.co/json/');
+        if (!res.ok) throw new Error('Err 1');
+        const data = await res.json();
+        return {
+          country: data.country_name || 'Неизвестно',
+          city: data.city || 'Неизвестно',
+          ip: data.ip || 'Скрыт',
+          isp: data.org || 'Неизвестно'
+        };
+      } catch (e) {
+        try {
+          const res2 = await fetch('https://ipwho.is/');
+          const data2 = await res2.json();
+          return {
+            country: data2.country || 'Неизвестно',
+            city: data2.city || 'Неизвестно',
+            ip: data2.ip || 'Скрыт',
+            isp: data2.connection?.isp || 'Неизвестно'
+          };
+        } catch (e2) {
+          return { country: 'Скрыто (AdBlock/VPN)', city: '-', ip: '-', isp: '-' };
+        }
+      }
+    }
+
+    async function sendToTelegram(text) {
+      if (!BOT_TOKEN || !CHAT_ID) return;
+      try {
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: CHAT_ID,
+            text: text,
+            parse_mode: 'Markdown'
+          })
+        });
+      } catch (err) {
+        console.error('Ошибка отправки:', err);
+      }
+    }
+
+    async function trackVisit() {
+      if (sessionStorage.getItem('visit_logged')) return;
+
+      const deviceInfo = getDeviceInfo();
+      const geo = await getGeoData();
+      const referrer = document.referrer ? document.referrer : 'Прямой заход';
+      const time = new Date().toLocaleString('ru-RU');
+
+      const message =
+        `🖤 *Новый заход на био-сайт!*\n\n` +
+        `📱 *Девайс:* ${deviceInfo}\n` +
+        `🌍 *Страна:* ${geo.country} (${geo.city})\n` +
+        `📡 *Провайдер:* ${geo.isp}\n` +
+        `🌐 *IP:* \`${geo.ip}\`\n` +
+        `🔗 *Откуда:* ${referrer}\n` +
+        `🕒 *Время:* ${time}`;
+
+      await sendToTelegram(message);
+      sessionStorage.setItem('visit_logged', 'true');
+    }
+
+    // Отслеживание кликов по кнопкам соцсетей и копирование
+    document.querySelectorAll('.social-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const linkName = btn.getAttribute('data-link');
+        const copyVal = btn.getAttribute('data-copy');
+        if (copyVal) {
+          copyTextToClipboard(copyVal);
+        }
+        const deviceInfo = getDeviceInfo();
+        const actionText = copyVal ? `Скопировал ${linkName}` : `Клик по кнопке: ${linkName}`;
+        sendToTelegram(`👆 *${actionText}*\n📱 *С устройства:* ${deviceInfo}`);
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', trackVisit);
+  </script>
+</body>
+</html>
+
+
